@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "AvlodOS — веб-система для телефона",
+  "short_name": "AvlodOS",
+  "description": "Рабочий стол с окнами, проводником и приложениями прямо в браузере телефона",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
