@@ -36,7 +36,9 @@ jobs:
             im.save(f"icon-{size}.png",optimize=True)
           PY
       - name: Validate JavaScript
-        run: node --check app.js
+        run: |
+          node --check app.js
+          for f in os/js/*.js; do node --check "$f"; done
       - name: Validate Avlod GPT integration
         run: |
           python - <<'PY'

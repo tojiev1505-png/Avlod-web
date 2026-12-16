@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>AvlodOS</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./os.css">
+</head>
+<body>
+  <!-- Загрузка -->
+  <div id="boot" class="screen">
+    <img src="./icon.svg" alt="" class="boot-logo">
+    <div class="boot-name">AvlodOS</div>
+    <div class="spinner" aria-label="Загрузка"></div>
+  </div>
+
+  <!-- Экран блокировки -->
+  <div id="lock" class="screen hidden" tabindex="0">
+    <div class="lock-time" id="lockTime">00:00</div>
+    <div class="lock-date" id="lockDate"></div>
+    <div class="lock-hint">Нажмите или проведите вверх, чтобы войти</div>
+  </div>
+
+  <!-- Выключено -->
+  <div id="off" class="screen hidden">
+    <div class="off-text">AvlodOS выключена</div>
+    <button class="btn accent" id="powerOn">⏻ Включить</button>
+  </div>
+
+  <!-- Рабочий стол -->
+  <main id="desktop" aria-label="Рабочий стол">
+    <div id="icons"></div>
+    <div id="windows"></div>
+  </main>
+
+  <!-- Меню Пуск -->
+  <div id="startMenu" class="flyout hidden" role="menu">
+    <input id="startSearch" type="search" placeholder="Поиск приложений и файлов" autocomplete="off">
+    <div class="start-title">Приложения</div>
+    <div id="startApps" class="start-apps"></div>
+    <div id="startResults" class="start-results hidden"></div>
+    <div class="start-footer">
+      <div class="start-user"><span class="avatar" id="startAvatar">П</span><span id="startUser">Пользователь</span></div>
+      <div class="start-power">
+        <button class="icon-btn" id="btnFullscreen" title="Полный экран">⛶</button>
+        <button class="icon-btn" id="btnPower" title="Питание">⏻</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Календарь -->
+  <div id="calendar" class="flyout hidden"></div>
+
+  <!-- Панель задач -->
+  <nav id="taskbar" aria-label="Панель задач">
+    <div class="tb-center">
+      <button id="startBtn" class="tb-btn start-btn" aria-label="Пуск"><img src="./icon.svg" alt=""></button>
+      <div id="tbApps" class="tb-apps"></div>
+    </div>
+    <div class="tb-tray">
+      <span id="trayBattery" class="tray-item hidden"></span>
+      <button id="trayClock" class="tray-item tray-clock"><span id="clockTime">00:00</span><span id="clockDate">01.01.2026</span></button>
+    </div>
+  </nav>
+
+  <div id="toasts"></div>
+  <div id="ctxMenu" class="ctx hidden"></div>
+  <div id="modalLayer" class="hidden"></div>
+
+  <script src="./js/kernel.js"></script>
+  <script src="./js/apps.js"></script>
+  <script src="./js/shell.js"></script>
+</body>
+</html>
