@@ -362,7 +362,7 @@ OS.register({
         h('button', { class: 'tool', text: '⌂', 'aria-label': 'Домой', onclick: () => go('home') }),
         h('button', { class: 'tool', text: '⟳', 'aria-label': 'Обновить', onclick: () => go(addr.value) }),
         addr,
-        h('button', { class: 'tool', text: '↗', 'aria-label': 'Открыть в браузере устройства', onclick: () => { if (/^https?:/.test(addr.value)) window.open(addr.value, '_blank', 'noopener'); } })),
+        h('button', { class: 'tool', text: '↗', 'aria-label': 'Открыть в браузере устройства', onclick: () => { if (!/^https?:/.test(addr.value)) return; const B = OS.plugin('Browser'); B ? B.open({ url: addr.value }) : window.open(addr.value, '_blank', 'noopener'); } })),
       note, frame));
     win.onArgs = a => go(a.path || a.url);
     go(path || url || 'home');
@@ -576,6 +576,7 @@ OS.register({
 });
 
 /* ================= Параметры ================= */
+OS.APK_URL = 'https://github.com/tojiev1505-png/Avlod-web/releases/download/avlodos-latest/AvlodOS.apk';
 OS.WALLPAPERS = {
   aurora: 'radial-gradient(ellipse at 20% 20%, #1e3a8a 0%, transparent 55%), radial-gradient(ellipse at 80% 30%, #7c3aed 0%, transparent 50%), radial-gradient(ellipse at 50% 90%, #0ea5e9 0%, transparent 55%), #0b1220',
   sunset: 'linear-gradient(160deg, #1e1b4b 0%, #7e22ce 40%, #f97316 80%, #fde68a 100%)',
@@ -622,7 +623,9 @@ OS.register({
       }],
       about: ['ℹ️ О системе', () => [
         h('div', { class: 'about' }, h('img', { src: './icon.svg', alt: '', width: 72, height: 72 }), h('div', {}, h('h2', { text: 'AvlodOS 1.0' }), h('p', { class: 'muted', text: 'Веб-система с рабочим столом для телефона и компьютера.' }))),
-        h('p', { text: 'Работает в любом современном браузере. Установите на главный экран: меню браузера → «Установить приложение» / «На экран „Домой“».' }),
+        OS.native ? h('p', { text: 'Установлено как Android-приложение. Файлы хранятся в памяти приложения; копии и скачанные файлы сохраняются в «Документы/AvlodOS».' }) :
+          h('div', {}, h('p', { text: 'Работает в любом современном браузере. Или установите как приложение для Android:' }),
+            h('a', { class: 'btn accent', href: OS.APK_URL, target: '_blank', rel: 'noopener', style: { display: 'inline-block', textDecoration: 'none' }, text: '🤖 Скачать AvlodOS.apk' })),
         h('p', { class: 'muted', text: `Экран: ${innerWidth}×${innerHeight} · ${OS.isTouch() ? 'сенсорный' : 'мышь'} · ${navigator.language}` })
       ]]
     };

@@ -449,7 +449,23 @@ OS.fileDialog = ({ mode = 'open', dir = '/Документы', name = '', filter
 };
 
 /* Скачать на реальное устройство */
-OS.download = (name, data, mime = 'text/plain') => {
+/* Запущено ли как Android-приложение (Capacitor) */
+OS.native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+OS.plugin = name => OS.native ? window.Capacitor.Plugins?.[name] : null;
+OS.download = async (name, data, mime = 'text/plain') => {
+  const Filesystem = OS.plugin('Filesystem');
+  if (Filesystem) { // в приложении: сохраняем в «Документы/AvlodOS» на телефоне
+    try {
+      const isData = data.startsWith('data:');
+      await Filesystem.writeFile({
+        path: 'AvlodOS/' + name, directory: 'DOCUMENTS', recursive: true,
+        data: isData ? data.slice(data.indexOf(',') + 1) : data,
+        ...(isData ? {} : { encoding: 'utf8' })
+      });
+      OS.notify('Сохранено на телефон', 'Документы/AvlodOS/' + name, '📲');
+    } catch (e) { OS.alert('Не удалось сохранить', String(e.message || e)); }
+    return;
+  }
   const href = data.startsWith('data:') ? data : URL.createObjectURL(new Blob([data], { type: mime + ';charset=utf-8' }));
   const a = OS.h('a', { href, download: name });
   document.body.append(a); a.click(); a.remove();

@@ -1,0 +1,114 @@
+name: Build AvlodOS Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "os/**"
+      - ".github/workflows/avlodos-apk.yml"
+permissions:
+  contents: write
+concurrency:
+  group: avlodos-apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Prepare web files
+        run: |
+          for f in os/js/*.js; do node --check "$f"; done
+          mkdir -p build/www/js
+          cp os/index.html os/os.css os/icon.svg os/icon-512.png os/manifest.webmanifest os/sw.js build/www/
+          cp os/js/*.js build/www/js/
+      - name: Create Capacitor Android project
+        working-directory: build
+        run: |
+          npm init -y >/dev/null
+          npm install @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/app@^7 @capacitor/filesystem@^7 @capacitor/browser@^7
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.avlod.os",
+            "appName": "AvlodOS",
+            "webDir": "www",
+            "backgroundColor": "#05070d",
+            "android": { "adjustMarginsForEdgeToEdge": "disable" },
+            "plugins": { "SplashScreen": { "launchShowDuration": 0 } }
+          }
+          JSON
+          npx cap add android
+          npx cap sync android
+      - name: Customize Android app
+        working-directory: build/android
+        run: |
+          # Полноэкранная активность
+          cp ../../os/android/MainActivity.java app/src/main/java/com/avlod/os/MainActivity.java
+          # Иконки
+          rm -rf app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cp -r ../../os/android/res/* app/src/main/res/
+          for n in ic_launcher ic_launcher_round; do
+            printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' \
+              '  <background android:drawable="@color/ic_launcher_background"/>' \
+              '  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>' \
+              '</adaptive-icon>' > app/src/main/res/mipmap-anydpi-v26/$n.xml
+          done
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="ic_launcher_background">#4f7cf3</color></resources>' \
+            > app/src/main/res/values/ic_launcher_background.xml
+          # Любая ориентация экрана, клавиатура сдвигает содержимое
+          sed -i 's/android:windowSoftInputMode="[^"]*"//; s/<activity/<activity android:windowSoftInputMode="adjustResize"/' app/src/main/AndroidManifest.xml
+          # Номер версии = номер сборки, чтобы новые APK ставились поверх старых
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" app/build.gradle
+          # Подпись: свой ключ из секретов репозитория, иначе общий ключ из os/android
+          if [ -n "${{ secrets.AVLODOS_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.AVLODOS_KEYSTORE_BASE64 }}" | base64 -d > app/release.keystore
+            STORE_PASS="${{ secrets.AVLODOS_KEYSTORE_PASSWORD }}"; KEY_ALIAS="${{ secrets.AVLODOS_KEY_ALIAS }}"
+          else
+            cp ../../os/android/avlodos.keystore app/release.keystore
+            STORE_PASS="avlodos-public"; KEY_ALIAS="avlodos"
+          fi
+          cat >> app/build.gradle <<GRADLE
+
+          android {
+              signingConfigs {
+                  avlodos {
+                      storeFile file("release.keystore")
+                      storePassword "$STORE_PASS"
+                      keyAlias "$KEY_ALIAS"
+                      keyPassword "$STORE_PASS"
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.avlodos } }
+          }
+          GRADLE
+          grep -n "versionCode\|versionName" app/build.gradle
+      - name: Build APK
+        working-directory: build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../../AvlodOS.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AvlodOS-android-apk
+          path: AvlodOS.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish APK to the "avlodos-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete avlodos-latest --yes --cleanup-tag || true
+          gh release create avlodos-latest AvlodOS.apk \
+            --target "${{ github.sha }}" --prerelease \
+            --title "AvlodOS для Android (сборка ${{ github.run_number }})" \
+            --notes "Скачайте AvlodOS.apk на телефон и откройте его. Если Android спросит — разрешите установку из этого источника. Новые версии ставятся поверх старых, файлы сохраняются."

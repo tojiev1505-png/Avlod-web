@@ -225,5 +225,20 @@ renderStartApps();
 renderDesktop();
 renderTaskbar();
 boot(() => OS.lock());
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+
+/* ---------- Android-приложение ---------- */
+if (OS.native) {
+  document.documentElement.classList.add('native');
+  $('#btnFullscreen').classList.add('hidden'); // приложение и так на весь экран
+  // Кнопка «Назад»: закрыть меню → диалог → окно; иначе свернуть приложение
+  OS.plugin('App')?.addListener('backButton', () => {
+    const modal = $('#modalLayer .modal:last-child');
+    if (!$('#ctxMenu').classList.contains('hidden') || !start.classList.contains('hidden') || !cal.classList.contains('hidden')) return closeFlyouts();
+    if (modal) return modal.querySelector('.modal-actions .btn')?.click();
+    if (!$('#lock').classList.contains('hidden') || !$('#boot').classList.contains('hidden')) return OS.plugin('App').minimizeApp();
+    if (OS.active && !OS.active.minimized) return OS.active.close();
+    OS.plugin('App').minimizeApp();
+  });
+}
+if (!OS.native && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
 })();
